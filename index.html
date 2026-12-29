@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#146c54" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <title>Hisab Radar</title>
+  <style>
+    :root {
+      --primary: #146c54;
+      --primary-dark: #0e4e3d;
+      --bg: #f3f7f5;
+      --card: #ffffff;
+      --text: #16231e;
+      --muted: #5c6b64;
+      --danger: #c62828;
+      --ok: #146c54;
+      --border: #dce5e0;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, "Noto Sans Bengali", "Noto Sans Devanagari", sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding-bottom: 56px; }
+    header {
+      background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+      color: #fff; padding: 18px 16px 20px; position: sticky; top: 0; z-index: 10;
+    }
+    .hdr-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px; }
+    .hdr-top h1 { margin: 0; font-size: 1.25rem; }
+    .lang-btn {
+      background: rgba(255,255,255,0.18); color: #fff; border: 1px solid rgba(255,255,255,0.35);
+      border-radius: 10px; padding: 6px 12px; font-weight: 600; cursor: pointer;
+    }
+    .curr-grid { display: flex; flex-wrap: wrap; gap: 8px 14px; font-size: 0.92rem; }
+    .tabs {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;
+      max-width: 720px; margin: 12px auto 0; padding: 0 12px;
+    }
+    .tab-btn {
+      border: 1px solid var(--border); background: #fff; color: var(--text);
+      padding: 10px 8px; border-radius: 10px; font-weight: 700; cursor: pointer; font-size: 0.9rem;
+    }
+    .tab-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+    main { max-width: 720px; margin: 10px auto; padding: 0 12px; display: grid; gap: 12px; }
+    .stats { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    .stat { background: #fff; border: 1px solid var(--border); border-radius: 14px; padding: 14px; }
+    .stat small { color: var(--muted); display: block; margin-bottom: 4px; }
+    .stat strong { font-size: 1.2rem; }
+    .pos { color: var(--ok); }
+    .neg { color: var(--danger); }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 16px; }
+    .card h2 { margin: 0 0 12px; font-size: 1.08rem; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .grid2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 10px; }
+    label { display: block; font-size: 0.85rem; color: var(--muted); margin-bottom: 4px; }
+    input, select, textarea {
+      width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px;
+      font-size: 0.95rem; background: #fff; color: var(--text); margin-bottom: 10px;
+    }
+    .row { display: flex; gap: 8px; flex-wrap: wrap; }
+    .btn {
+      flex: 1 1 140px; border: none; border-radius: 10px; padding: 12px 14px;
+      font-weight: 700; cursor: pointer; font-size: 0.95rem;
+    }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-soft { background: #e8efec; color: var(--primary-dark); }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-wa { background: #1f8a4c; color: #fff; }
+    .calc-disp {
+      width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--border);
+      background: #f7faf8; font-size: 1.15rem; font-weight: 700; text-align: right; margin-bottom: 8px;
+    }
+    .calc-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 8px; }
+    .calc-grid button { padding: 10px; border-radius: 8px; border: 1px solid var(--border); background: #fff; font-weight: 700; cursor: pointer; }
+    .list-item { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 10px 0; border-bottom: 1px solid var(--border); }
+    .list-item:last-child { border-bottom: none; }
+    .muted { color: var(--muted); font-size: 0.88rem; }
+    .month-row { display: flex; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid var(--border); }
+    .month-row:last-child { border-bottom: none; }
+    .hidden { display: none !important; }
+    #lockScreen {
+      position: fixed; inset: 0; background: var(--primary-dark); color: #fff;
+      display: none; align-items: center; justify-content: center; z-index: 99; padding: 16px;
+    }
+    .lock-box { background: #fff; color: var(--text); border-radius: 14px; padding: 20px; width: 100%; max-width: 340px; }
+  </style>
+</head>
+<body>
+  <div id="lockScreen">
+    <div class="lock-box">
+      <h2 style="margin:0 0 6px;">PIN লক</h2>
+      <p class="muted" style="margin:0 0 10px;">Hisab Radar খুলতে PIN দিন</p>
+      <input type="password" id="unlockPin" maxlength="8" inputmode="numeric" placeholder="PIN" />
+      <button class="btn btn-primary" style="width:100%;" onclick="unlockApp()">আনলক করুন</button>
+    </div>
+  </div>
+
+  <header>
+    <div class="hdr-top">
+      <h1>Hisab Radar</h1>
+      <button class="lang-btn" id="langBtn" onclick="cycleLang()">English</button>
+    </div>
+    <div class="muted" style="color:rgba(255,255,255,0.85); margin-bottom:6px;">মুদ্রাভিত্তিক বর্তমান ব্যালেন্স</div>
+    <div class="curr-grid" id="currBalances"></div>
+  </header>
+
+  <div class="tabs">
+    <button class="tab-btn active" id="tab-personal" onclick="switchTab('personal')">হিসাব</button>
+    <button class="tab-btn" id="tab-mess" onclick="switchTab('mess')">মেস হিসাব</button>
+    <button class="tab-btn" id="tab-privacy" onclick="switchTab('privacy')">গোপনীয়তা</button>
+  </div>
+
+  <main>
+    <section id="sec-personal">
+      <div class="stats">
+        <div class="stat"><small>মোট আয় (নির্বাচিত মুদ্রা)</small><strong class="pos" id="totalIncome">0.00 AED</strong></div>
+        <div class="stat"><small>মোট খরচ (নির্বাচিত মুদ্রা)</small><strong class="neg" id="totalExpense">0.00 AED</strong></div>
+      </div>
+
+      <div class="card">
+        <h2>নতুন হিসাব যোগ করুন</h2>
+        <div class="grid2">
+          <div>
+            <label>ধরন</label>
+            <select id="txType">
+              <option value="income">আয়</option>
+              <option value="expense">খরচ</option>
+            </select>
+          </div>
+          <div>
+            <label>মুদ্রা</label>
+            <select id="txCurr" onchange="renderAll()">
+              <option value="AED">AED</option>
+              <option value="BDT">BDT</option>
+              <option value="USD">USD</option>
+              <option value="EUR">EUR</option>
+              <option value="SAR">SAR</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid2">
+          <div>
+            <label>পরিমাণ</label>
+            <input type="number" id="txAmount" step="any" placeholder="যেমন 150" />
+          </div>
+          <div>
+            <label>ক্যাটাগরি</label>
+            <select id="txCat">
+              <option value="বেতন">বেতন</option>
+              <option value="বাজার">বাজার</option>
+              <option value="ভাড়া">ভাড়া</option>
+              <option value="যাতায়াত">যাতায়াত</option>
+              <option value="অন্যান্য">অন্যান্য</option>
+            </select>
+          </div>
+        </div>
+        <label>বিবরণ</label>
+        <input type="text" id="txNote" placeholder="যেমন: বেতন / বাজার" />
+        <label>তারিখ</label>
+        <input type="date" id="txDate" />
+        <div class="row">
+          <button class="btn btn-primary" onclick="addTx()">হিসাব সংরক্ষণ</button>
+          <button class="btn btn-soft" onclick="clearTxForm()">ফর্ম মুছুন</button>
+        </div>
+
+        <details style="margin-top:12px;">
+          <summary class="muted" style="cursor:pointer; font-weight:700;">ক্যালকুলেটর থেকে পরিমাণ বসান</summary>
+          <div style="margin-top:8px;">
+            <input type="text" id="calcDisp" class="calc-disp" readonly value="0" />
+            <div class="calc-grid">
+              <button onclick="calcPress('7')">7</button><button onclick="calcPress('8')">8</button><button onclick="calcPress('9')">9</button><button onclick="calcPress('/')">÷</button>
+              <button onclick="calcPress('4')">4</button><button onclick="calcPress('5')">5</button><button onclick="calcPress('6')">6</button><button onclick="calcPress('*')">×</button>
+              <button onclick="calcPress('1')">1</button><button onclick="calcPress('2')">2</button><button onclick="calcPress('3')">3</button><button onclick="calcPress('-')">−</button>
+              <button onclick="calcPress('C')">C</button><button onclick="calcPress('0')">0</button><button onclick="calcPress('=')">=</button><button onclick="calcPress('+')">+</button>
+            </div>
+            <button class="btn btn-soft" style="width:100%;" onclick="applyCalcToExpense()">পরিমাণে বসান</button>
+          </div>
+        </details>
+      </div>
+
+      <div class="card">
+        <h2>
+          <span>লেনদেনের তালিকা</span>
+          <select id="filterCurr" style="width:auto; margin:0;" onchange="renderTxList()">
+            <option value="ALL">সব মুদ্রা</option>
+            <option value="AED">AED</option><option value="BDT">BDT</option><option value="USD">USD</option><option value="EUR">EUR</option><option value="SAR">SAR</option>
+          </select>
+        </h2>
+        <input type="text" id="txSearch" placeholder="বিবরণ বা ক্যাটাগরি খুঁজুন" oninput="renderTxList()" />
+        <div id="txList"></div>
+      </div>
+
+      <div class="card">
+        <h2>
+          <span>মাসিক সারসংক্ষেপ</span>
+          <input type="month" id="monthPicker" style="width:auto; margin:0;" onchange="renderMonthly()" />
+        </h2>
+        <div class="stats" style="margin-bottom:10px;">
+          <div class="stat"><small>আয়</small><strong class="pos" id="mIncome">0.00 AED</strong></div>
+          <div class="stat"><small>খরচ</small><strong class="neg" id="mExpense">0.00 AED</strong></div>
+        </div>
+        <div id="monthBreakdown"></div>
+      </div>
+    </section>
+
+    <section id="sec-mess" class="hidden">
+      <div class="card">
+        <h2>সদস্য ও খরচ যোগ করুন</h2>
+        <div class="row">
+          <input type="text" id="memberName" placeholder="সদস্যের নাম" style="flex:1 1 180px; margin:0;" />
+          <button class="btn btn-soft" style="flex:0 0 auto;" onclick="addMember()">সদস্য যোগ</button>
+        </div>
+        <div id="memberChips" class="muted" style="margin:10px 0;">কোনো সদস্য নেই</div>
+        <div class="grid2">
+          <div><label>খরচের বিবরণ</label><input type="text" id="messTitle" placeholder="যেমন: চাল / গ্যাস" /></div>
+          <div><label>পরিমাণ (AED)</label><input type="number" id="messAmount" step="any" placeholder="0.00" /></div>
+        </div>
+        <label>কে দিয়েছে?</label>
+        <select id="messPayer"></select>
+        <button class="btn btn-primary" style="width:100%;" onclick="addMessExpense()">খরচ যোগ করুন</button>
+      </div>
+
+      <div class="card">
+        <h2>⚖️ কে কত পাবে / দেবে</h2>
+        <div id="messBalances" class="muted">কোনো সদস্য নেই।</div>
+      </div>
+
+      <div class="card">
+        <h2>💸 কে কাকে কত দেবে</h2>
+        <div id="messSettlements" class="muted">কারও কাউকে কিছু দিতে হবে না।</div>
+        <div class="row" style="margin-top:12px;">
+          <button class="btn btn-wa" onclick="shareMess('wa')">WhatsApp-এ শেয়ার</button>
+          <button class="btn btn-primary" onclick="shareMess('copy')">কপি করুন</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>📋 খরচের তালিকা</h2>
+        <input type="text" id="messSearch" placeholder="খুঁজুন: বিবরণ, নাম বা টাকা" oninput="renderMess()" />
+        <div id="messList"></div>
+      </div>
+    </section>
+
+    <section id="sec-privacy" class="hidden">
+      <div class="card">
+        <h2><span>গোপনীয়তা</span><span class="muted" id="pinStatus">PIN সেট করা নেই</span></h2>
+        <p class="muted">৪–৮ সংখ্যার PIN দিয়ে অ্যাপ খুলতে সুরক্ষা দিন। PIN ভুলে গেলে স্থানীয় ডেটা পুনরুদ্ধার কঠিন হতে পারে।</p>
+        <div class="row">
+          <input type="password" id="pinInput" maxlength="8" inputmode="numeric" placeholder="৪–৮ সংখ্যার PIN" style="flex:1 1 160px; margin:0;" />
+          <button class="btn btn-primary" onclick="savePin()">PIN সেট / পরিবর্তন</button>
+        </div>
+        <button class="btn btn-soft" style="width:100%; margin-top:10px;" onclick="disablePin()">PIN বন্ধ</button>
+        <div class="row" style="margin-top:12px;">
+          <button class="btn btn-soft" onclick="exportBackup()">ডেটা ব্যাকআপ</button>
+          <button class="btn btn-soft" onclick="document.getElementById('importFile').click()">ব্যাকআপ ফিরিয়ে আনুন</button>
+          <input type="file" id="importFile" accept=".json" class="hidden" onchange="importBackup(event)" />
+        </div>
+      </div>
+      <div class="card">
+        <button class="btn btn-danger" style="width:100%;" onclick="resetAll()">🗑️ সব ডেটা রিসেট করুন</button>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const STORAGE_KEY = "smart_hisab_pro_v3";
+    const CURRENCIES = ["AED", "BDT", "USD", "EUR", "SAR"];
+    const LANGS = ["bn", "en", "hi"];
+    let state = loadState();
+
+    function defaultState() {
+      const now = new Date();
+      return {
+        lang: "bn",
+        pin: "",
+        tx: [],
+        members: [],
+        messExpenses: [],
+        month: now.toISOString().slice(0, 7)
+      };
+    }
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        return raw ? { ...defaultState(), ...JSON.parse(raw) } : defaultState();
+      } catch { return defaultState(); }
+    }
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function init() {
+      document.getElementById("txDate").value = new Date().toISOString().slice(0, 10);
+      document.getElementById("monthPicker").value = state.month || new Date().toISOString().slice(0, 7);
+      if (state.pin) document.getElementById("lockScreen").style.display = "flex";
+      renderAll();
+      if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js").catch(() => {});
+    }
+
+    function cycleLang() {
+      const idx = (LANGS.indexOf(state.lang) + 1) % LANGS.length;
+      state.lang = LANGS[idx];
+      saveState();
+      document.getElementById("langBtn").textContent = state.lang === "bn" ? "English" : state.lang === "en" ? "हिन्दी" : "বাংলা";
+    }
+
+    function switchTab(tab) {
+      ["personal", "mess", "privacy"].forEach(t => {
+        document.getElementById("sec-" + t).classList.toggle("hidden", t !== tab);
+        document.getElementById("tab-" + t).classList.toggle("active", t === tab);
+      });
+    }
+
+    function addTx() {
+      const amount = parseFloat(document.getElementById("txAmount").value);
+      if (!amount || amount <= 0) return;
+      state.tx.unshift({
+        id: Date.now(),
+        type: document.getElementById("txType").value,
+        curr: document.getElementById("txCurr").value,
+        amount,
+        cat: document.getElementById("txCat").value,
+        note: document.getElementById("txNote").value.trim(),
+        date: document.getElementById("txDate").value || new Date().toISOString().slice(0, 10)
+      });
+      saveState();
+      clearTxForm();
+      renderAll();
+    }
+    function clearTxForm() {
+      document.getElementById("txAmount").value = "";
+      document.getElementById("txNote").value = "";
+    }
+    function deleteTx(id) {
+      state.tx = state.tx.filter(x => x.id !== id);
+      saveState();
+      renderAll();
+    }
+
+    function calcPress(ch) {
+      const el = document.getElementById("calcDisp");
+      if (ch === "C") { el.value = "0"; return; }
+      if (ch === "=") {
+        try {
+          const val = Function('"use strict"; return (' + el.value.replace(/[^0-9+\-*/.()]/g, "") + ")")();
+          el.value = Number.isFinite(val) ? String(Math.round(val * 100) / 100) : "0";
+        } catch { el.value = "0"; }
+        return;
+      }
+      el.value = el.value === "0" ? ch : el.value + ch;
+    }
+    function applyCalcToExpense() {
+      const v = parseFloat(document.getElementById("calcDisp").value);
+      if (!Number.isNaN(v) && v > 0) document.getElementById("txAmount").value = v;
+    }
+
+    function renderAll() {
+      const selCurr = document.getElementById("txCurr").value;
+      const bal = Object.fromEntries(CURRENCIES.map(c => [c, 0]));
+      let inc = 0, exp = 0;
+      for (const t of state.tx) {
+        const sign = t.type === "income" ? 1 : -1;
+        bal[t.curr] = (bal[t.curr] || 0) + sign * t.amount;
+        if (t.curr === selCurr) {
+          if (t.type === "income") inc += t.amount; else exp += t.amount;
+        }
+      }
+      document.getElementById("currBalances").innerHTML = CURRENCIES.map(c => `<span><b>${c}</b> ${bal[c].toFixed(2)}</span>`).join("");
+      document.getElementById("totalIncome").textContent = `${inc.toFixed(2)} ${selCurr}`;
+      document.getElementById("totalExpense").textContent = `${exp.toFixed(2)} ${selCurr}`;
+      document.getElementById("pinStatus").textContent = state.pin ? "PIN সক্রিয়" : "PIN সেট করা নেই";
+      renderTxList();
+      renderMonthly();
+      renderMess();
+    }
+
+    function renderTxList() {
+      const fCurr = document.getElementById("filterCurr").value;
+      const q = document.getElementById("txSearch").value.trim().toLowerCase();
+      const items = state.tx.filter(t => (fCurr === "ALL" || t.curr === fCurr) &&
+        (!q || (t.note + " " + t.cat + " " + t.amount).toLowerCase().includes(q)));
+      document.getElementById("txList").innerHTML = items.length ? items.map(t => `
+        <div class="list-item">
+          <div>
+            <b>${t.note || t.cat}</b> <span class="muted">(${t.cat} · ${t.date})</span>
+          </div>
+          <div class="row" style="gap:6px; align-items:center;">
+            <strong class="${t.type === "income" ? "pos" : "neg"}">${t.type === "income" ? "+" : "-"}${t.amount.toFixed(2)} ${t.curr}</strong>
+            <button class="btn btn-soft" style="padding:4px 8px; flex:0;" onclick="deleteTx(${t.id})">×</button>
+          </div>
+        </div>
+      `).join("") : `<p class="muted">কোনো হিসাব পাওয়া যায়নি।</p>`;
+    }
+
+    function renderMonthly() {
+      const m = document.getElementById("monthPicker").value || state.month;
+      state.month = m;
+      saveState();
+      const selCurr = document.getElementById("txCurr").value;
+      let mInc = 0, mExp = 0;
+      const byCurr = Object.fromEntries(CURRENCIES.map(c => [c, { inc: 0, exp: 0 }]));
+      for (const t of state.tx) {
+        if (!t.date.startsWith(m)) continue;
+        byCurr[t.curr][t.type === "income" ? "inc" : "exp"] += t.amount;
+        if (t.curr === selCurr) {
+          if (t.type === "income") mInc += t.amount; else mExp += t.amount;
+        }
+      }
+      document.getElementById("mIncome").textContent = `${mInc.toFixed(2)} ${selCurr}`;
+      document.getElementById("mExpense").textContent = `${mExp.toFixed(2)} ${selCurr}`;
+      document.getElementById("monthBreakdown").innerHTML = CURRENCIES.map(c => `
+        <div class="month-row">
+          <b>${c}</b>
+          <div style="text-align:right;">
+            <div class="pos">মাসের আয়: ${byCurr[c].inc.toFixed(2)} ${c}</div>
+            <div class="neg">মাসের খরচ: ${byCurr[c].exp.toFixed(2)} ${c}</div>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function addMember() {
+      const name = document.getElementById("memberName").value.trim();
+      if (!name || state.members.includes(name)) return;
+      state.members.push(name);
+      document.getElementById("memberName").value = "";
+      saveState();
+      renderMess();
+    }
+    function addMessExpense() {
+      const title = document.getElementById("messTitle").value.trim() || "খরচ";
+      const amount = parseFloat(document.getElementById("messAmount").value);
+      const payer = document.getElementById("messPayer").value;
+      if (!payer || !amount || amount <= 0) return;
+      state.messExpenses.unshift({ id: Date.now(), title, amount, payer });
+      document.getElementById("messTitle").value = "";
+      document.getElementById("messAmount").value = "";
+      saveState();
+      renderMess();
+    }
+    function getSettlements() {
+      if (!state.members.length) return { net: {}, transfers: [] };
+      const paid = Object.fromEntries(state.members.map(m => [m, 0]));
+      let total = 0;
+      for (const e of state.messExpenses) {
+        paid[e.payer] = (paid[e.payer] || 0) + e.amount;
+        total += e.amount;
+      }
+      const share = total / state.members.length;
+      const net = Object.fromEntries(state.members.map(m => [m, +(paid[m] - share).toFixed(2)]));
+      const debtors = [], creditors = [];
+      for (const [m, v] of Object.entries(net)) {
+        if (v < -0.01) debtors.push({ m, amt: -v });
+        if (v > 0.01) creditors.push({ m, amt: v });
+      }
+      const transfers = [];
+      let i = 0, j = 0;
+      while (i < debtors.length && j < creditors.length) {
+        const x = Math.min(debtors[i].amt, creditors[j].amt);
+        transfers.push(`${debtors[i].m} → ${creditors[j].m}: AED ${x.toFixed(2)}`);
+        debtors[i].amt -= x; creditors[j].amt -= x;
+        if (debtors[i].amt < 0.01) i++;
+        if (creditors[j].amt < 0.01) j++;
+      }
+      return { net, transfers };
+    }
+    function renderMess() {
+      const sel = document.getElementById("messPayer");
+      sel.innerHTML = state.members.map(m => `<option value="${m}">${m}</option>`).join("");
+      document.getElementById("memberChips").textContent = state.members.length ? "সদস্য: " + state.members.join(", ") : "কোনো সদস্য নেই";
+      const { net, transfers } = getSettlements();
+      document.getElementById("messBalances").innerHTML = state.members.length
+        ? state.members.map(m => `<div class="list-item"><span>${m}</span><b class="${net[m] >= 0 ? "pos" : "neg"}">${net[m] >= 0 ? "+" : ""}${net[m].toFixed(2)} AED</b></div>`).join("")
+        : "কোনো সদস্য নেই।";
+      document.getElementById("messSettlements").innerHTML = transfers.length
+        ? transfers.map(t => `<div class="list-item">${t}</div>`).join("")
+        : "কারও কাউকে কিছু দিতে হবে না।";
+      const q = document.getElementById("messSearch").value.trim().toLowerCase();
+      const list = state.messExpenses.filter(e => !q || (e.title + " " + e.payer + " " + e.amount).toLowerCase().includes(q));
+      document.getElementById("messList").innerHTML = `<p class="muted">${list.length}টি খরচ · মোট AED ${list.reduce((s, e) => s + e.amount, 0).toFixed(2)}</p>` +
+        (list.length ? list.map(e => `<div class="list-item"><span><b>${e.title}</b> <span class="muted">(${e.payer})</span></span><b>AED ${e.amount.toFixed(2)}</b></div>`).join("") : `<p class="muted">কোনো খরচ পাওয়া যায়নি।</p>`);
+    }
+    function shareMess(mode) {
+      const { transfers } = getSettlements();
+      const text = "Hisab Radar মেস হিসাব:\n" + (transfers.length ? transfers.join("\n") : "সব হিসাব সমান।");
+      if (mode === "wa") window.open("https://wa.me/?text=" + encodeURIComponent(text), "_blank");
+      else navigator.clipboard?.writeText(text);
+    }
+
+    function savePin() {
+      const p = document.getElementById("pinInput").value.trim();
+      if (p.length < 4 || p.length > 8) return;
+      state.pin = p;
+      document.getElementById("pinInput").value = "";
+      saveState();
+      renderAll();
+    }
+    function disablePin() {
+      state.pin = "";
+      saveState();
+      renderAll();
+    }
+    function unlockApp() {
+      if (document.getElementById("unlockPin").value === state.pin) {
+        document.getElementById("lockScreen").style.display = "none";
+        document.getElementById("unlockPin").value = "";
+      }
+    }
+    function exportBackup() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "hisab-radar-backup.json";
+      a.click();
+    }
+    function importBackup(ev) {
+      const f = ev.target.files[0];
+      if (!f) return;
+      const r = new FileReader();
+      r.onload = () => {
+        try { state = { ...defaultState(), ...JSON.parse(r.result) }; saveState(); renderAll(); } catch {}
+      };
+      r.readAsText(f);
+    }
+    function resetAll() {
+      if (!confirm("সব ডেটা মুছে ফেলতে চান?")) return;
+      state = defaultState();
+      saveState();
+      renderAll();
+    }
+    init();
+  </script>
+</body>
+</html>
